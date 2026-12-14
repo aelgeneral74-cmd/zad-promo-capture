@@ -1,0 +1,22 @@
+T+   2.39  Performing Streamed Install
+Success
+T+   3.70  OK
+T+  23.64  screen recording started
+T+  26.24  beat main
+MARKJSON {"name": "main", "t": 2.6}
+T+  29.61  tap 'مشاري العفاسي' at 540,970
+T+  32.01  beat reciter
+MARKJSON {"name": "reciter", "t": 8.36}
+T+  61.18  FAILED
+Traceback (most recent call last):
+  File "/home/runner/work/zad-promo-capture/zad-promo-capture/record_zad.py", line 256, in <module>
+    run()
+    ~~~^^
+  File "/home/runner/work/zad-promo-capture/zad-promo-capture/record_zad.py", line 191, in run
+    tapn(scroll_down_to('الفاتحة'))
+         ~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/home/runner/work/zad-promo-capture/zad-promo-capture/record_zad.py", line 134, in scroll_down_to
+    raise RuntimeError('UI never showed after scrolling: ' + needle)
+RuntimeError: UI never showed after scrolling: الفاتحة
+
+T+  65.31  pulled the recording
