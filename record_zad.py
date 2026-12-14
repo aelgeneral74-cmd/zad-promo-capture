@@ -200,19 +200,40 @@ def run():
     wait('تلاوة تُطمئن وذِكر يؤنس', 200, contains=True)
     unblock()
 
-    # a calculation method has to exist or the times screen shows an error
-    nav('الإعدادات')
-    time.sleep(2.0)
-    if tap_text('الموقع وطريقة الحساب', 6, contains=True):
-        time.sleep(3.0)
-        log('method screen: ' + ' | '.join(texts())[:400])
-        for label in ('أم القرى', 'رابطة العالم الإسلامي', 'أمريكا الشمالية'):
+    # the times list only fills once a calculation method is set, and the
+    # control for it is the row «طريقة غير محددة» on the prayer screen itself
+    nav('المواقيت')
+    time.sleep(2.5)
+    log('prayer setup: ' + ' | '.join(texts())[:300])
+    if tap_text('استخدام موقع الهاتف', 8, contains=True):
+        time.sleep(5.0)
+    log('after location: ' + ' | '.join(texts())[:300])
+    opened = tap_text('طريقة غير محددة', 8, contains=True)
+    if not opened:
+        opened = tap_text('طريقة الحساب', 5, contains=True)
+    if opened:
+        time.sleep(2.5)
+        log('method sheet: ' + ' | '.join(texts())[:600])
+        picked = False
+        for label in ('الهيئة المصرية العامة للمساحة', 'أم القرى',
+                      'رابطة العالم الإسلامي', 'أمريكا الشمالية', 'دبي', 'كراتشي'):
             if tap_text(label, 3, contains=True):
-                time.sleep(2.0)
+                picked = True
+                time.sleep(3.0)
                 break
-        log('after method: ' + ' | '.join(texts())[:400])
+        log('method picked: %s | %s' % (picked, ' | '.join(texts())[:500]))
+    else:
+        log('MISS the method row — on screen: ' + ' | '.join(texts())[:400])
+    ready = False
+    for _ in range(6):
+        now = ' | '.join(texts())
+        if 'الفجر' in now and 'المغرب' in now:
+            ready = True
+            break
+        time.sleep(1.5)
+    log('prayer list ready before recording: %s' % ready)
     sh('input keyevent 4', check=False)
-    time.sleep(1.5)
+    time.sleep(1.2)
     nav('القرآن')
     time.sleep(2.0)
     log('back on main: ' + ' | '.join(texts())[:200])
@@ -265,8 +286,13 @@ def run():
     log('prayer screen: ' + ' | '.join(texts())[:400])
     if tap_text('استخدام موقع الهاتف', 6, contains=True):
         time.sleep(4.5)
-    mark('prayer')
-    log('prayer times: ' + ' | '.join(texts())[:500])
+    now = ' | '.join(texts())
+    if 'الفجر' in now and 'المغرب' in now:
+        mark('prayer')
+        log('prayer times ok: ' + now[:600])
+    else:
+        mark('prayer_empty')
+        log('PRAYER EMPTY: ' + now[:600])
     time.sleep(2.5)
 
     # ---- qibla --------------------------------------------------------------
