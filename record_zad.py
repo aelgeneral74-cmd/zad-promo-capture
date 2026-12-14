@@ -152,6 +152,19 @@ def nav(label):
     time.sleep(0.6)
 
 
+def unblock():
+    """Dismiss a system ANR/crash dialog if one is covering the app."""
+    t = ' | '.join(texts())
+    if 'isn\'t responding' in t or 'Responding' in t or 'Wait' in t:
+        for label in ('Wait', 'Close app'):
+            n = wait(label, 2)
+            if n is not None:
+                tapn(n)
+                log('dismissed a system dialog with %r' % label)
+                time.sleep(1.5)
+                return
+
+
 def tap_text(label, timeout=12, contains=False):
     n = wait(label, timeout, contains)
     if n is None:
@@ -178,11 +191,14 @@ def run():
     sh('settings put global window_animation_scale 0')
     sh('settings put global transition_animation_scale 0')
     sh('settings put global animator_duration_scale 0')
+    sh('settings put global hide_error_dialogs 1')
+    sh('settings put secure anr_show_background 0')
     log(adb('emu', 'geo', 'fix', '31.2001', '29.9187', check=False).strip())
     time.sleep(2)
 
     sh('am start -n ' + ACT, check=False)
-    wait('تلاوة تُطمئن وذِكر يؤنس', 120, contains=True)
+    wait('تلاوة تُطمئن وذِكر يؤنس', 200, contains=True)
+    unblock()
     time.sleep(3.0)
 
     rec_start()
@@ -190,6 +206,7 @@ def run():
     mark('main')
 
     # ---- choosing a reciter, then a surah from that reciter -----------------
+    unblock()
     if tap_text('مشاري العفاسي', 10, contains=True):
         time.sleep(2.2)
         mark('reciter')
@@ -214,6 +231,7 @@ def run():
     # ---- prayer times -------------------------------------------------------
     sh('input keyevent 4', check=False)
     time.sleep(1.0)
+    unblock()
     nav('المواقيت')
     if True:
         time.sleep(2.5)
@@ -228,6 +246,7 @@ def run():
             log('adhan: ' + ' | '.join(texts())[:400])
 
     # ---- qibla --------------------------------------------------------------
+    unblock()
     nav('القبلة')
     if True:
         time.sleep(3.0)
@@ -238,6 +257,7 @@ def run():
         time.sleep(2.0)
 
     # ---- adhkar -------------------------------------------------------------
+    unblock()
     nav('الأذكار')
     if True:
         time.sleep(2.5)
@@ -248,6 +268,7 @@ def run():
         time.sleep(2.0)
 
     # ---- in-app update ------------------------------------------------------
+    unblock()
     nav('الإعدادات')
     if True:
         time.sleep(2.0)
