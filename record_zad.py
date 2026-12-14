@@ -142,6 +142,16 @@ def rec_stop():
     log('pulled the recording')
 
 
+NAV = {'القرآن': 108, 'المواقيت': 327, 'القبلة': 540, 'الأذكار': 753, 'الإعدادات': 966}
+
+
+def nav(label):
+    x = NAV[label]
+    sh('input tap %d %d' % (x, 2266))
+    log('nav %r at %d,2266' % (label, x))
+    time.sleep(0.6)
+
+
 def tap_text(label, timeout=12, contains=False):
     n = wait(label, timeout, contains)
     if n is None:
@@ -180,18 +190,18 @@ def run():
     mark('main')
 
     # ---- choosing a reciter, then a surah from that reciter -----------------
-    if tap_text('مشاري العفاسي', 10):
+    if tap_text('مشاري العفاسي', 10, contains=True):
         time.sleep(2.2)
         mark('reciter')
         log('reciter sheet: ' + ' | '.join(texts())[:400])
-        if tap_text('الفاتحة', 8):
+        if tap_text('الفاتحة', 8, contains=True):
             time.sleep(3.5)
             mark('surah')
             log('player: ' + ' | '.join(texts())[:500])
 
             # ---- let it run into the next surah ------------------------------
             time.sleep(3.0)
-            if tap_text('فتح شاشة التشغيل', 5) or tap_text('فتح شاشة التشغيل الكاملة', 5):
+            if tap_text('فتح شاشة التشغيل', 5, contains=True):
                 time.sleep(2.5)
                 log('full player: ' + ' | '.join(texts())[:500])
                 mark('player_full')
@@ -202,10 +212,12 @@ def run():
                 log('after seek: ' + ' | '.join(texts())[:400])
 
     # ---- prayer times -------------------------------------------------------
-    back_to_app()
-    if tap_text('المواقيت', 12):
+    sh('input keyevent 4', check=False)
+    time.sleep(1.0)
+    nav('المواقيت')
+    if True:
         time.sleep(2.5)
-        if tap_text('استخدام موقع الهاتف', 6):
+        if tap_text('استخدام موقع الهاتف', 6, contains=True):
             time.sleep(4.0)
         mark('prayer')
         log('prayer: ' + ' | '.join(texts())[:500])
@@ -216,25 +228,28 @@ def run():
             log('adhan: ' + ' | '.join(texts())[:400])
 
     # ---- qibla --------------------------------------------------------------
-    if tap_text('القبلة', 10):
+    nav('القبلة')
+    if True:
         time.sleep(3.0)
-        if tap_text('تحديد الموقع', 6):
+        if tap_text('تحديد الموقع', 6, contains=True):
             time.sleep(3.0)
         mark('qibla')
         log('qibla: ' + ' | '.join(texts())[:400])
         time.sleep(2.0)
 
     # ---- adhkar -------------------------------------------------------------
-    if tap_text('الأذكار', 10):
+    nav('الأذكار')
+    if True:
         time.sleep(2.5)
-        if tap_text('أذكار الصباح والمساء', 8):
+        if tap_text('أذكار الصباح والمساء', 8, contains=True):
             time.sleep(3.5)
         mark('adhkar')
         log('adhkar: ' + ' | '.join(texts())[:400])
         time.sleep(2.0)
 
     # ---- in-app update ------------------------------------------------------
-    if tap_text('الإعدادات', 10):
+    nav('الإعدادات')
+    if True:
         time.sleep(2.0)
         found = wait('تحديث التطبيق', 4, contains=True)
         for _ in range(3):
