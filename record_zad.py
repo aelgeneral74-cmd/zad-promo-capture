@@ -217,19 +217,39 @@ def run():
                 break
             swipe_up()
         if tap_text('الكوثر', 6, contains=True):
-            time.sleep(4.0)
+            time.sleep(5.0)
             mark('surah')
-            log('surah screen: ' + ' | '.join(texts())[:400])
-            # the surah ends by itself and the app moves to the next one
-            end_t = time.monotonic() + 45
-            while time.monotonic() < end_t:
-                t = ' | '.join(texts())
-                if 'المسد' in t:
+            t = texts()
+            log('surah screen: ' + ' | '.join(t)[:400])
+            title = ''
+            for i, v in enumerate(t):
+                if 'القرآن الكريم' == v and i + 1 < len(t):
+                    title = t[i + 1]
+                    break
+            log('player title: %r' % title)
+            # run it at double speed so the surah ends inside the recording
+            for _ in range(2):
+                if tap_text('سرعة التلاوة', 4, contains=True):
+                    time.sleep(0.8)
+            log('after speed tap: ' + ' | '.join(texts())[:300])
+            end_t = time.monotonic() + 75
+            while time.monotonic() < end_t and title:
+                now = texts()
+                nxt = ''
+                for i, v in enumerate(now):
+                    if 'القرآن الكريم' == v and i + 1 < len(now):
+                        nxt = now[i + 1]
+                        break
+                if nxt and nxt != title:
                     mark('auto_next')
-                    log('auto advanced to: ' + t[:300])
+                    log('auto advanced from %r to %r' % (title, nxt))
                     break
                 time.sleep(1.5)
             time.sleep(2.0)
+            sh('input keyevent 4', check=False)
+            time.sleep(1.5)
+            sh('input keyevent 4', check=False)
+            time.sleep(1.5)
 
     # ---- prayer times -------------------------------------------------------
     unblock()
