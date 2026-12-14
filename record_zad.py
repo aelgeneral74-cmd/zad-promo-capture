@@ -199,6 +199,23 @@ def run():
     sh('am start -n ' + ACT, check=False)
     wait('تلاوة تُطمئن وذِكر يؤنس', 200, contains=True)
     unblock()
+
+    # a calculation method has to exist or the times screen shows an error
+    nav('الإعدادات')
+    time.sleep(2.0)
+    if tap_text('الموقع وطريقة الحساب', 6, contains=True):
+        time.sleep(3.0)
+        log('method screen: ' + ' | '.join(texts())[:400])
+        for label in ('أم القرى', 'رابطة العالم الإسلامي', 'أمريكا الشمالية'):
+            if tap_text(label, 3, contains=True):
+                time.sleep(2.0)
+                break
+        log('after method: ' + ' | '.join(texts())[:400])
+    sh('input keyevent 4', check=False)
+    time.sleep(1.5)
+    nav('القرآن')
+    time.sleep(2.0)
+    log('back on main: ' + ' | '.join(texts())[:200])
     time.sleep(3.0)
 
     rec_start()
@@ -227,25 +244,15 @@ def run():
                     title = t[i + 1]
                     break
             log('player title: %r' % title)
-            # run it at double speed so the surah ends inside the recording
-            for _ in range(2):
-                if tap_text('سرعة التلاوة', 4, contains=True):
-                    time.sleep(0.8)
-            log('after speed tap: ' + ' | '.join(texts())[:300])
-            end_t = time.monotonic() + 75
-            while time.monotonic() < end_t and title:
-                now = texts()
-                nxt = ''
-                for i, v in enumerate(now):
-                    if 'القرآن الكريم' == v and i + 1 < len(now):
-                        nxt = now[i + 1]
-                        break
-                if nxt and nxt != title:
+            end_t = time.monotonic() + 70
+            while time.monotonic() < end_t:
+                now = ' | '.join(texts())
+                if 'الكافرون' in now and 'الكوثر' not in now:
                     mark('auto_next')
-                    log('auto advanced from %r to %r' % (title, nxt))
+                    log('auto advanced: ' + now[:300])
                     break
                 time.sleep(1.5)
-            time.sleep(2.0)
+            time.sleep(2.5)
             sh('input keyevent 4', check=False)
             time.sleep(1.5)
             sh('input keyevent 4', check=False)
