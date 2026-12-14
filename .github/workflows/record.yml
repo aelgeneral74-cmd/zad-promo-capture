@@ -5,6 +5,7 @@ on:
       - 'recon.py'
       - 'record_promo.py'
       - 'prayer.py'
+      - 'record_zad.py'
       - '.github/workflows/record.yml'
   workflow_dispatch: {}
 
@@ -47,7 +48,7 @@ jobs:
           emulator-boot-timeout: 420
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072
           disable-animations: true
-          script: APK=zad.apk python3 prayer.py
+          script: APK=zad.apk python3 record_zad.py
 
       - name: Keep what came out
         if: always()
