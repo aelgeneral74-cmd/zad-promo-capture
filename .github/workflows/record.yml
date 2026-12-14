@@ -4,6 +4,7 @@ on:
     paths:
       - 'recon.py'
       - 'record_promo.py'
+      - 'prayer.py'
       - '.github/workflows/record.yml'
   workflow_dispatch: {}
 
@@ -46,7 +47,7 @@ jobs:
           emulator-boot-timeout: 420
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072
           disable-animations: true
-          script: APK=zad.apk python3 record_zad.py
+          script: APK=zad.apk python3 prayer.py
 
       - name: Keep what came out
         if: always()
@@ -54,7 +55,8 @@ jobs:
           mkdir -p capture
           cp -v out/promo.mp4 capture/run-${GITHUB_RUN_ID}.mp4 || true
           cp -v out/promo-log.txt capture/run-${GITHUB_RUN_ID}-log.txt || true
-          cp -v out/recon-log.txt capture/run-${GITHUB_RUN_ID}-recon.txt || true
+          cp -v out/prayer-log.txt capture/run-${GITHUB_RUN_ID}-prayer.txt || true
+          cp -v out/prayer.mp4 capture/prayer-${GITHUB_RUN_ID}.mp4 || true
           mkdir -p capture/shots-${GITHUB_RUN_ID}
           cp -v out/shots/*.png capture/shots-${GITHUB_RUN_ID}/ || true
           git config user.name zad-capture
