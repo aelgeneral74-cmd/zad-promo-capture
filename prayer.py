@@ -144,14 +144,16 @@ def main():
     nav(753)
     time.sleep(2.5)
     log('times screen: ' + ' | '.join(texts())[:400])
-    tap_text('استخدام موقع الهاتف', 8)
-    time.sleep(5.0)
+    tap(540, 650, 'use phone location')
+    time.sleep(6.0)
     log('after location: ' + ' | '.join(texts())[:500])
     shot('p1-located')
 
     # the method row: read it off the screen, then tap it by its own coordinates
-    target = None
-    for n in dump().iter('node'):
+    target = (540, 398, 'طريقة')
+    if False:
+        pass
+    for n in []:
         v = (n.get('text') or '')
         if 'طريقة' in v:
             b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n.get('bounds', ''))
