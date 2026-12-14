@@ -1,0 +1,29 @@
+T+   2.69  Performing Streamed Install
+Success
+T+   3.36  OK
+T+ 132.76  screen recording started
+T+ 135.36  beat main
+MARKJSON {"name": "main", "t": 2.6}
+T+ 149.54  MISS 'مشاري العفاسي' — on screen: Pixel Launcher isn't responding | Close app | Wait
+T+ 150.58  nav 'المواقيت' at 327,2266
+T+ 162.86  MISS 'استخدام موقع الهاتف' — on screen: Pixel Launcher isn't responding | Close app | Wait
+T+ 162.86  beat prayer
+MARKJSON {"name": "prayer", "t": 30.11}
+T+ 164.85  prayer: Pixel Launcher isn't responding | Close app | Wait
+T+ 176.01  MISS 'تنبيهات الأذان' — on screen: Pixel Launcher isn't responding | Close app | Wait
+T+ 176.03  nav 'القبلة' at 540,2266
+T+ 188.83  MISS 'تحديد الموقع' — on screen: Pixel Launcher isn't responding | Close app | Wait
+T+ 188.83  beat qibla
+MARKJSON {"name": "qibla", "t": 56.07}
+T+ 190.83  qibla: Pixel Launcher isn't responding | Close app | Wait
+T+ 192.85  nav 'الأذكار' at 753,2266
+T+ 207.52  MISS 'أذكار الصباح والمساء' — on screen: Pixel Launcher isn't responding | Close app | Wait
+T+ 207.53  beat adhkar
+MARKJSON {"name": "adhkar", "t": 74.77}
+T+ 209.51  adhkar: Pixel Launcher isn't responding | Close app | Wait
+T+ 211.53  nav 'الإعدادات' at 966,2266
+T+ 238.13  MISS update — settings shows: Pixel Launcher isn't responding | Close app | Wait
+T+ 238.13  beat update_miss
+MARKJSON {"name": "update_miss", "t": 105.37}
+T+ 242.16  pulled the recording
+T+ 242.16  DONE
