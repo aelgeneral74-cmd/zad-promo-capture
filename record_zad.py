@@ -2,6 +2,8 @@
 
 Writes out/promo.mp4 and out/promo-log.txt with MARKJSON lines giving each beat's
 offset from the start of the recording, so the edit can cut on exact frames.
+Every beat is best-effort: a beat that cannot be reached is logged and skipped so
+one stubborn screen never costs the whole recording.
 """
 import json
 import os
@@ -77,6 +79,16 @@ def find(root, needle, contains=False):
     return None
 
 
+def texts(root=None):
+    root = root if root is not None else dump()
+    out = []
+    for n in root.iter('node'):
+        v = (n.get('text') or n.get('content-desc') or '').strip()
+        if v:
+            out.append(v)
+    return out
+
+
 def center(n):
     x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', n.get('bounds', '[0,0][0,0]')))
     return (x1 + x2) // 2, (y1 + y2) // 2
@@ -88,50 +100,29 @@ def tapn(n):
     log('tap %r at %d,%d' % (n.get('text') or n.get('content-desc'), x, y))
 
 
-def wait(needle, timeout=45, contains=False):
+def wait(needle, timeout=20, contains=False):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         n = find(dump(), needle, contains)
         if n is not None:
             return n
         time.sleep(0.4)
-    raise RuntimeError('UI never showed: ' + needle)
+    return None
 
 
-def wait_soft(needle, timeout=8, contains=False):
-    try:
-        return wait(needle, timeout, contains)
-    except RuntimeError:
-        return None
+def swipe_up(ms=300):
+    sh('input swipe %d %d %d %d %d' % (W // 2, int(H * 0.70), W // 2, int(H * 0.34), ms))
+    time.sleep(0.6)
 
 
-def swipe_up(ms=320):
-    sh('input swipe %d %d %d %d %d' % (W // 2, int(H * 0.74), W // 2, int(H * 0.30), ms))
-    time.sleep(0.7)
+def swipe_down(ms=300):
+    sh('input swipe %d %d %d %d %d' % (W // 2, int(H * 0.34), W // 2, int(H * 0.70), ms))
+    time.sleep(0.6)
 
 
-def swipe_down(ms=320):
-    sh('input swipe %d %d %d %d %d' % (W // 2, int(H * 0.30), W // 2, int(H * 0.74), ms))
-    time.sleep(0.7)
-
-
-def scroll_top(n=6):
+def scroll_top(n=4):
     for _ in range(n):
         swipe_down()
-
-
-def on_screen(n):
-    x, y = center(n)
-    return int(H * 0.10) < y < int(H * 0.90) and 0 < x < W
-
-
-def scroll_down_to(needle, tries=8, contains=False):
-    for _ in range(tries):
-        n = find(dump(), needle, contains)
-        if n is not None and on_screen(n):
-            return n
-        swipe_up()
-    raise RuntimeError('UI never showed after scrolling: ' + needle)
 
 
 def rec_start():
@@ -151,16 +142,24 @@ def rec_stop():
     log('pulled the recording')
 
 
+def tap_text(label, timeout=12, contains=False):
+    n = wait(label, timeout, contains)
+    if n is None:
+        log('MISS %r — on screen: %s' % (label, ' | '.join(texts())[:400]))
+        return False
+    tapn(n)
+    return True
+
+
 def back_to_app():
     sh('am force-stop ' + PKG, check=False)
     time.sleep(1.0)
     sh('am start -n ' + ACT, check=False)
-    time.sleep(3.0)
+    time.sleep(3.5)
     scroll_top()
 
 
 def run():
-    # ---- device setup -------------------------------------------------------
     log(adb('install', '-r', APK, check=True).strip())
     for perm in ('android.permission.ACCESS_FINE_LOCATION',
                  'android.permission.ACCESS_COARSE_LOCATION',
@@ -169,7 +168,6 @@ def run():
     sh('settings put global window_animation_scale 0')
     sh('settings put global transition_animation_scale 0')
     sh('settings put global animator_duration_scale 0')
-    # a real place, so the prayer times and the qibla have something to show
     log(adb('emu', 'geo', 'fix', '31.2001', '29.9187', check=False).strip())
     time.sleep(2)
 
@@ -177,76 +175,81 @@ def run():
     wait('تلاوة تُطمئن وذِكر يؤنس', 120, contains=True)
     time.sleep(3.0)
 
-    # ---- recording starts on the main screen --------------------------------
     rec_start()
     time.sleep(2.6)
     mark('main')
 
-    # ---- choosing a reciter -------------------------------------------------
-    tapn(wait('مشاري العفاسي'))
-    time.sleep(2.4)
-    mark('reciter')
-
-    # ---- the surah, word by word -------------------------------------------
-    tapn(scroll_down_to('الفاتحة'))
-    time.sleep(3.0)
-    mark('surah')
-    time.sleep(2.5)
-
-    # ---- full player, then let it run to the next surah ---------------------
-    full = wait_soft('فتح شاشة التشغيل', 6) or wait_soft('فتح شاشة التشغيل الكاملة', 6)
-    if full is not None:
-        tapn(full)
+    # ---- choosing a reciter, then a surah from that reciter -----------------
+    if tap_text('مشاري العفاسي', 10):
         time.sleep(2.2)
-    mark('player_full')
-    # nudge the scrubber to the end of the surah so the auto-advance comes quickly
-    sh('input swipe %d %d %d %d 400' % (int(W * 0.50), int(H * 0.86), int(W * 0.92), int(H * 0.86)),
-       check=False)
-    time.sleep(6.0)
-    mark('auto_next')
-    time.sleep(2.5)
+        mark('reciter')
+        log('reciter sheet: ' + ' | '.join(texts())[:400])
+        if tap_text('الفاتحة', 8):
+            time.sleep(3.5)
+            mark('surah')
+            log('player: ' + ' | '.join(texts())[:500])
+
+            # ---- let it run into the next surah ------------------------------
+            time.sleep(3.0)
+            if tap_text('فتح شاشة التشغيل', 5) or tap_text('فتح شاشة التشغيل الكاملة', 5):
+                time.sleep(2.5)
+                log('full player: ' + ' | '.join(texts())[:500])
+                mark('player_full')
+                sh('input swipe %d %d %d %d 500' % (int(W * 0.45), int(H * 0.86),
+                                                   int(W * 0.93), int(H * 0.86)), check=False)
+                time.sleep(8.0)
+                mark('auto_next')
+                log('after seek: ' + ' | '.join(texts())[:400])
 
     # ---- prayer times -------------------------------------------------------
     back_to_app()
-    tapn(wait('المواقيت'))
-    time.sleep(2.5)
-    loc = wait_soft('استخدام موقع الهاتف', 5)
-    if loc is not None:
-        tapn(loc)
-        time.sleep(3.5)
-    mark('prayer')
-    time.sleep(2.5)
-    adhan = wait_soft('تنبيهات الأذان', 4, contains=True)
-    if adhan is not None:
-        tapn(adhan)
+    if tap_text('المواقيت', 12):
         time.sleep(2.5)
-        mark('adhan')
+        if tap_text('استخدام موقع الهاتف', 6):
+            time.sleep(4.0)
+        mark('prayer')
+        log('prayer: ' + ' | '.join(texts())[:500])
+        time.sleep(2.0)
+        if tap_text('تنبيهات الأذان', 5, contains=True):
+            time.sleep(2.5)
+            mark('adhan')
+            log('adhan: ' + ' | '.join(texts())[:400])
 
     # ---- qibla --------------------------------------------------------------
-    tapn(wait('القبلة'))
-    time.sleep(3.0)
-    q = wait_soft('تحديد الموقع', 5)
-    if q is not None:
-        tapn(q)
+    if tap_text('القبلة', 10):
         time.sleep(3.0)
-    mark('qibla')
-    time.sleep(2.5)
+        if tap_text('تحديد الموقع', 6):
+            time.sleep(3.0)
+        mark('qibla')
+        log('qibla: ' + ' | '.join(texts())[:400])
+        time.sleep(2.0)
 
     # ---- adhkar -------------------------------------------------------------
-    tapn(wait('الأذكار'))
-    time.sleep(2.5)
-    tapn(scroll_down_to('أذكار الصباح والمساء'))
-    time.sleep(3.5)
-    mark('adhkar')
-    time.sleep(2.5)
+    if tap_text('الأذكار', 10):
+        time.sleep(2.5)
+        if tap_text('أذكار الصباح والمساء', 8):
+            time.sleep(3.5)
+        mark('adhkar')
+        log('adhkar: ' + ' | '.join(texts())[:400])
+        time.sleep(2.0)
 
     # ---- in-app update ------------------------------------------------------
-    tapn(wait('الإعدادات'))
-    time.sleep(2.0)
-    tapn(scroll_down_to('تحديث التطبيق', tries=6))
-    time.sleep(4.0)
-    mark('update')
-    time.sleep(2.5)
+    if tap_text('الإعدادات', 10):
+        time.sleep(2.0)
+        found = wait('تحديث التطبيق', 4, contains=True)
+        for _ in range(3):
+            if found is not None:
+                break
+            swipe_up()
+            found = wait('تحديث التطبيق', 3, contains=True)
+        if found is not None:
+            tapn(found)
+            time.sleep(4.0)
+            mark('update')
+            log('update: ' + ' | '.join(texts())[:400])
+        else:
+            log('MISS update — settings shows: ' + ' | '.join(texts())[:400])
+            mark('update_miss')
 
     rec_stop()
 
@@ -261,4 +264,3 @@ if __name__ == '__main__':
             rec_stop()
         except Exception:
             log('could not stop the recorder:\n' + traceback.format_exc())
-        raise
